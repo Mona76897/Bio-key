@@ -8,15 +8,7 @@ dynamics (Dwell Time and Flight Time), rather than checking identity only once a
 Keystroke telemetry streams from a client agent into a scoring pipeline that produces a
 live Trust Score (0-100%) and triggers graduated responses (AUTHORIZED / WARNING / ISOLATE)
 if the typing pattern no longer matches the enrolled user.
-
-## Team
-
-| Role | Owner | Responsible for |
-|---|---|---|
-| Lead Architect / Cloud & DevSecOps | *(you)* | AWS infra, `backend_service/`, `infrastructure/`, CI/CD |
-| ML Lead | *(teammate 1)* | `ml_engine/` — dataset, training, MLflow tracking, ONNX export |
-| Frontend & Scoring Logic Lead | *(teammate 2)* | `client/`, `backend_service/app/core/` (buffer, EMA, state machine), dashboard |
-
+ |
 ## Repo structure
 
 ```
