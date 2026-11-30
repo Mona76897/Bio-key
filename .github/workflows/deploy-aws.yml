@@ -1,0 +1,46 @@
+name: Deploy BioKey V2 to AWS ECS
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        default: prod
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.AWS_DEPLOY_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Train & export ONNX models to bundle in image
+        run: |
+          pip install -r ml_engine/requirements.txt
+          python ml_engine/data/download_dataset.py
+          python ml_engine/data/prepare_freetext.py
+          python ml_engine/train_onnx.py
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Build, push to ECR, and update ECS Fargate service
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+          BIOKEY_ENV: ${{ inputs.environment || 'prod' }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          chmod +x infrastructure/ci/deploy_aws.sh
+          ./infrastructure/ci/deploy_aws.sh

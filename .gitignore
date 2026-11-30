@@ -17,10 +17,14 @@ secrets.json
 # --- ML artifacts (large / regenerable — don't commit) ---
 ml_engine/data/*.csv
 ml_engine/data/*.zip
+ml_engine/data/*.jsonl
+ml_engine/data/buffalo/
 ml_engine/models/*.onnx
 ml_engine/models/*.h5
 ml_engine/models/*.pt
 mlruns/
+mlflow.db
+ml_engine/mlflow.db
 
 # --- Audit / runtime logs ---
 *.log

@@ -17,11 +17,11 @@ from pydantic import BaseModel, Field
 class KeystrokeTelemetry(BaseModel):
     dwell_times: List[float] = Field(
         default_factory=list,
-        description="Key hold duration per keystroke, in seconds."
+        description="Key hold duration per keystroke, in seconds.",
     )
     flight_times: List[float] = Field(
         default_factory=list,
-        description="Gap between previous key release and this key press, in seconds."
+        description="Gap between previous key release and this key press, in seconds.",
     )
 
 
@@ -56,4 +56,12 @@ class HealthResponse(BaseModel):
 
     status: Literal["ok"]
     model_loaded: bool
-    version: str = "v2-stub"
+    version: str = "v2-onnx"
+    loaded_models: List[str] = Field(default_factory=list)
+
+
+class SessionStatusResponse(BaseModel):
+    session_id: str
+    samples_in_window: int
+    smoothed_score: float
+    initialized: bool

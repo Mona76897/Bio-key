@@ -41,6 +41,10 @@ class TrustStateStore:
                 self._states[session_id] = SessionTrustState()
             return self._states[session_id]
 
+    def delete(self, session_id: str) -> bool:
+        with self._lock:
+            return self._states.pop(session_id, None) is not None
+
 
 trust_state_store = TrustStateStore()
 

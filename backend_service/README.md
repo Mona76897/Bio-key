@@ -4,14 +4,15 @@ FastAPI ingestion + inference + scoring engine. Owned by: Lead Architect.
 
 ## Structure
 
-- `app/api/` — HTTP endpoints only (ingestion, health check). Thin — no scoring
-  logic lives here, it just validates input and calls into `app/core/`.
+- `app/api/` — HTTP endpoints only (ingestion, health check, session status/reset).
+  Thin — no scoring logic lives here, it just validates input and calls into `app/core/`.
 - `app/core/` — the actual engineering contribution:
-  - Rolling FIFO buffer (fixed-size, per-session)
-  - Cold-start honesty threshold (return `WARMUP` state instead of scoring on
-    insufficient/padded data)
-  - EMA smoothing
-  - Multi-tier state machine (AUTHORIZED / WARNING / ISOLATE)
+  - Rolling FIFO buffer (`buffer.py`, fixed-size `30`, per-session, thread-safe)
+  - Canonical 14-dim window feature extractor (`features.py`, matching `ml_engine/MODEL_CARD.md`)
+  - ONNX Runtime inference registry (`onnx_scorer.py`, with explicit `stub_scorer.py` fallback when `BIOKEY_SCORER_MODE=stub` or no `.onnx` artifacts are present)
+  - Cold-start honesty threshold (`state_machine.py`, returns `WARMUP` below 15 samples)
+  - EMA smoothing (`alpha = 0.3`)
+  - Multi-tier state machine (`AUTHORIZED` / `WARNING` / `ISOLATE`)
 
 ## Week 3-4 milestone (must work before anything else builds on top)
 

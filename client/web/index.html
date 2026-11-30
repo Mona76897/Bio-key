@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioKey V2 — Continuous Behavioral Authentication Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b31;
+      --border: #243052;
+      --text: #e6ecf8;
+      --muted: #93a3c7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 960px; margin: 0 auto; display: grid; gap: 20px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+    .metric { background: #0e1528; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .metric .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .metric .value { font-size: 1.6rem; font-weight: 700; margin-top: 6px; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 700;
+    }
+    .WARMUP { background: rgba(59,130,246,0.2); color: #93c5fd; }
+    .AUTHORIZED { background: rgba(34,197,94,0.2); color: #86efac; }
+    .WARNING { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .ISOLATE { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+    .field { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 0.82rem; color: var(--muted); }
+    input, textarea, button {
+      background: #0e1528; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; font-size: 0.95rem;
+    }
+    textarea { width: 100%; min-height: 130px; resize: vertical; line-height: 1.5; }
+    button { cursor: pointer; background: var(--blue); border-color: var(--blue); font-weight: 600; }
+    button.secondary { background: transparent; border-color: var(--border); }
+    .log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem; max-height: 180px; overflow-y: auto;
+      background: #080d1a; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .lock-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(10, 12, 20, 0.94);
+      z-index: 999; align-items: center; justify-content: center;
+    }
+    .lock-overlay.active { display: flex; }
+    .lock-box {
+      background: #17101c; border: 2px solid var(--red); border-radius: 16px;
+      padding: 32px; max-width: 420px; width: 90%; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>BioKey V2 — Live Continuous Authentication</h1>
+      <p class="subtitle">Captures real keystroke Dwell &amp; Flight timings and streams rolling windows to <code>/api/v1/telemetry/verify</code>.</p>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="field">
+          <label for="serverUrl">Backend API Base URL</label>
+          <input id="serverUrl" value="http://127.0.0.1:8000" />
+        </div>
+        <div class="field">
+          <label for="username">Enrolled Username</label>
+          <input id="username" value="mona_secure_01" />
+        </div>
+        <div class="field">
+          <label for="sessionId">Session ID</label>
+          <input id="sessionId" />
+        </div>
+        <button class="secondary" onclick="resetSession()">New Session</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="metric">
+        <div class="label">Trust Score</div>
+        <div class="value" id="scoreVal">100.0%</div>
+      </div>
+      <div class="metric">
+        <div class="label">Session State</div>
+        <div class="value"><span id="stateBadge" class="badge WARMUP">WARMUP</span></div>
+      </div>
+      <div class="metric">
+        <div class="label">Enforcement Action</div>
+        <div class="value" id="actionVal" style="font-size:1.1rem;">COLLECTING</div>
+      </div>
+      <div class="metric">
+        <div class="label">Samples in Window</div>
+        <div class="value" id="samplesVal">0 / 30</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="typingBox" style="display:block; margin-bottom:8px;">Type naturally below (15+ keystrokes exits WARMUP):</label>
+      <textarea id="typingBox" placeholder="Start typing here to stream live Dwell and Flight telemetry..."></textarea>
+    </div>
+
+    <div class="card">
+      <div class="label" style="margin-bottom:8px; color:var(--muted); font-size:0.82rem;">TELEMETRY LOG</div>
+      <div class="log" id="logBox"></div>
+    </div>
+  </div>
+
+  <div class="lock-overlay" id="lockOverlay">
+    <div class="lock-box">
+      <h2 style="color:#ef4444; margin-top:0;">SESSION ISOLATED</h2>
+      <p style="color:#cbd5e1;">Continuous biometric verification failed (<code>HARD_LOCKDOWN</code>). Enter PIN (default <code>1234</code>) to resume.</p>
+      <input id="pinInput" type="password" placeholder="Enter PIN" style="width:100%; margin:14px 0; text-align:center;" />
+      <button onclick="unlockSession()" style="width:100%; background:#ef4444; border-color:#ef4444;">Verify Identity</button>
+    </div>
+  </div>
+
+  <script>
+    const MAXLEN = 30;
+    const POLL_MS = 2000;
+    const UNLOCK_PIN = "1234";
+
+    let dwellBuf = [];
+    let flightBuf = [];
+    let pressTimes = new Map();
+    let lastRelease = performance.now() / 1000.0;
+    let lastSentCount = 0;
+    let locked = false;
+    let cooldownUntil = 0;
+
+    function newSessionId() {
+      return "web_" + Math.random().toString(16).slice(2, 10);
+    }
+    document.getElementById("sessionId").value = newSessionId();
+
+    function logMsg(msg) {
+      const box = document.getElementById("logBox");
+      const line = document.createElement("div");
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      box.prepend(line);
+    }
+
+    function resetSession() {
+      dwellBuf = [];
+      flightBuf = [];
+      pressTimes.clear();
+      lastSentCount = 0;
+      locked = false;
+      cooldownUntil = 0;
+      document.getElementById("sessionId").value = newSessionId();
+      document.getElementById("scoreVal").textContent = "100.0%";
+      document.getElementById("samplesVal").textContent = "0 / 30";
+      document.getElementById("actionVal").textContent = "COLLECTING";
+      const badge = document.getElementById("stateBadge");
+      badge.textContent = "WARMUP";
+      badge.className = "badge WARMUP";
+      logMsg("Session reset.");
+    }
+
+    function unlockSession() {
+      const pin = document.getElementById("pinInput").value;
+      if (pin === UNLOCK_PIN) {
+        locked = false;
+        cooldownUntil = Date.now() + 60000;
+        document.getElementById("pinInput").value = "";
+        document.getElementById("lockOverlay").classList.remove("active");
+        logMsg("PIN verified. 60s stabilization cooldown active.");
+      } else {
+        alert("Incorrect PIN.");
+      }
+    }
+
+    const box = document.getElementById("typingBox");
+    box.addEventListener("keydown", (e) => {
+      if (locked || e.repeat) return;
+      if (!pressTimes.has(e.code)) {
+        pressTimes.set(e.code, performance.now() / 1000.0);
+      }
+    });
+
+    box.addEventListener("keyup", (e) => {
+      if (locked) return;
+      const tPress = pressTimes.get(e.code);
+      if (tPress !== undefined) {
+        pressTimes.delete(e.code);
+        const now = performance.now() / 1000.0;
+        dwellBuf.push(Number((now - tPress).toFixed(5)));
+        flightBuf.push(Number((tPress - lastRelease).toFixed(5)));
+        lastRelease = now;
+      }
+    });
+
+    setInterval(async () => {
+      if (locked) return;
+      if (dwellBuf.length <= lastSentCount) return;
+
+      const payloadDwell = dwellBuf.slice(-MAXLEN);
+      const payloadFlight = flightBuf.slice(-MAXLEN);
+      if (dwellBuf.length > MAXLEN) {
+        dwellBuf = dwellBuf.slice(-MAXLEN);
+        flightBuf = flightBuf.slice(-MAXLEN);
+      }
+      lastSentCount = dwellBuf.length;
+
+      const baseUrl = document.getElementById("serverUrl").value.replace(/\/$/, "");
+      const body = {
+        username: document.getElementById("username").value.trim() || "mona_secure_01",
+        session_id: document.getElementById("sessionId").value.trim(),
+        keystrokes: { dwell_times: payloadDwell, flight_times: payloadFlight },
+        mouse: { velocities: [] }
+      };
+
+      try {
+        const res = await fetch(`${baseUrl}/api/v1/telemetry/verify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        document.getElementById("scoreVal").textContent = `${data.score}%`;
+        document.getElementById("actionVal").textContent = data.action;
+        document.getElementById("samplesVal").textContent = `${data.samples_in_window} / ${MAXLEN}`;
+        const badge = document.getElementById("stateBadge");
+        badge.textContent = data.state;
+        badge.className = `badge ${data.state}`;
+
+        logMsg(`score=${data.score}% state=${data.state} action=${data.action} samples=${data.samples_in_window}`);
+
+        if (data.state === "ISOLATE" && Date.now() > cooldownUntil) {
+          locked = true;
+          document.getElementById("lockOverlay").classList.add("active");
+        }
+      } catch (err) {
+        logMsg(`ERROR reaching backend: ${err.message}`);
+      }
+    }, POLL_MS);
+  </script>
+</body>
+</html>

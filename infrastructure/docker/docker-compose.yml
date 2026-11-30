@@ -1,0 +1,46 @@
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: backend_service/Dockerfile
+    container_name: biokey-v2-backend
+    ports:
+      - "8000:8000"
+    environment:
+      BIOKEY_MODEL_DIR: /app/models
+      BIOKEY_SCORER_MODE: ${BIOKEY_SCORER_MODE:-auto}
+      BIOKEY_CORS_ORIGINS: ${BIOKEY_CORS_ORIGINS:-*}
+    volumes:
+      - ../../ml_engine/models:/app/models:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  dashboard:
+    image: nginx:1.27-alpine
+    container_name: biokey-v2-dashboard
+    ports:
+      - "3000:80"
+    volumes:
+      - ../../client/web:/usr/share/nginx/html:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mlflow:
+    image: python:3.11-slim
+    profiles: ["ml"]
+    container_name: biokey-v2-mlflow
+    working_dir: /mlflow
+    command: >
+      sh -c "pip install --no-cache-dir mlflow==3.18.0 &&
+             MLFLOW_ALLOW_FILE_STORE=true mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri file:///mlflow/mlruns"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ../../ml_engine/mlruns:/mlflow/mlruns

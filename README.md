@@ -33,7 +33,8 @@ biokey-v2/
 │       └── core/            # Rolling buffer, EMA smoothing, state machine
 ├── infrastructure/        # Docker, IaC, CI/CD
 │   ├── docker/
-│   └── ci/
+│   ├── terraform/          # AWS VPC, ALB, ECS Fargate, ECR, S3, IAM OIDC
+│   └── ci/                 # PowerShell & Bash deploy scripts (plus .github/workflows/)
 ├── test_harness/           # FAR / FRR / detection-latency evaluation scripts
 └── legacy/v1_demo/         # V1 prototype — kept as a working reference/fallback
 ```
@@ -66,4 +67,24 @@ penetration/adversarial-evasion testing, SSO/LDAP integration.
 
 ## Status
 
-🔧 Week 1 — repo scaffolded, infra and pipeline work starting.
+Implemented end-to-end pipeline: ONNX Isolation Forest training + MLflow tracking (`ml_engine/`), ONNX Runtime backend inference + FIFO/EMA state machine (`backend_service/`), desktop + browser capture clients (`client/`), FAR/FRR/latency evaluation harness (`test_harness/`), and Docker + AWS ECS/Fargate Terraform + GitHub Actions CI/CD (`infrastructure/`).
+
+## Quickstart
+
+### 1. Train & Export ONNX Models + Run Evaluation Harness
+```bash
+pip install -r backend_service/requirements.txt -r ml_engine/requirements.txt
+python ml_engine/data/prepare_freetext.py
+python ml_engine/train_onnx.py
+python test_harness/evaluate.py
+```
+
+### 2. Run Locally (Docker Compose)
+```bash
+docker compose -f infrastructure/docker/docker-compose.yml up --build
+```
+- Backend API: `http://127.0.0.1:8000/health`
+- Browser Capture & Live Dashboard: `http://127.0.0.1:3000`
+
+### 3. Deploy to AWS (ECS Fargate + ALB + ECR + S3)
+See [infrastructure/terraform/README.md](infrastructure/terraform/README.md) once your AWS account credentials are configured.

@@ -1,24 +1,27 @@
 import logging
 import time
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
-from app.api.schemas import SecurityPayload, TrustResponse, HealthResponse
+from app.api.schemas import HealthResponse, SecurityPayload, SessionStatusResponse, TrustResponse
 from app.core.buffer import buffer_store
-from app.core.state_machine import score_session
-from app.core.stub_scorer import evaluate_rhythm
+from app.core.onnx_scorer import evaluate_rhythm, is_model_loaded, scorer_registry
+from app.core.state_machine import score_session, trust_state_store
 
 logger = logging.getLogger("biokey")
 
 router = APIRouter()
 
-# Set to True once ml_engine/models/*.onnx is wired in via a real scorer.
-MODEL_LOADED = False
-
 
 @router.get("/health", response_model=HealthResponse)
 async def health_check():
-    return HealthResponse(status="ok", model_loaded=MODEL_LOADED)
+    loaded = is_model_loaded()
+    return HealthResponse(
+        status="ok",
+        model_loaded=loaded,
+        version="v2-onnx" if loaded else "v2-stub",
+        loaded_models=scorer_registry.loaded_models(),
+    )
 
 
 @router.post("/api/v1/telemetry/verify", response_model=TrustResponse)
@@ -38,12 +41,11 @@ async def verify_telemetry(payload: SecurityPayload):
     dwell_window, flight_window, _ = buf.as_lists()
 
     try:
-        raw_score = evaluate_rhythm(dwell_window, flight_window)
+        raw_score = evaluate_rhythm(dwell_window, flight_window, username=payload.username)
     except Exception as e:
-        # Log loudly during development — a silently swallowed exception
-        # here is exactly what hid the V1 bug for weeks.
+        # Log loudly — a silently swallowed exception here is what hid the V1 bug for weeks.
         logger.exception(f"[SCORING ERROR] session={payload.session_id}: {e}")
-        raw_score = 0.5  # conservative fallback, but now it's LOGGED, not silent
+        raw_score = 0.5  # conservative fallback, explicitly logged
 
     result = score_session(
         session_id=payload.session_id,
@@ -59,3 +61,26 @@ async def verify_telemetry(payload: SecurityPayload):
         action=result["action"],
         samples_in_window=samples,
     )
+
+
+@router.get("/api/v1/sessions/{session_id}", response_model=SessionStatusResponse)
+async def get_session_status(session_id: str):
+    """Inspect current rolling buffer & trust score state for a session (dashboard/debug)."""
+    buf = buffer_store.get_or_create(session_id)
+    state_obj = trust_state_store.get_or_create(session_id)
+    return SessionStatusResponse(
+        session_id=session_id,
+        samples_in_window=buf.sample_count(),
+        smoothed_score=round(state_obj.smoothed_score, 1),
+        initialized=state_obj.initialized,
+    )
+
+
+@router.delete("/api/v1/sessions/{session_id}")
+async def reset_session(session_id: str):
+    """Reset rolling buffer and EMA state for a session (useful after PIN unlock or in test_harness)."""
+    buf_cleared = buffer_store.delete(session_id)
+    state_cleared = trust_state_store.delete(session_id)
+    if not buf_cleared and not state_cleared:
+        raise HTTPException(status_code=404, detail="Session not found")
+    return {"status": "reset", "session_id": session_id}

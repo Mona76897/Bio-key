@@ -16,6 +16,8 @@ Changes from the V1 (legacy/v1_demo) version:
     KeyError bug for weeks.
 """
 
+import argparse
+import os
 import time
 import uuid
 import logging
@@ -29,12 +31,30 @@ from pynput import keyboard, mouse
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("biokey-client")
 
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="BioKey V2 desktop telemetry client agent.")
+    parser.add_argument(
+        "--server-url",
+        default=os.environ.get("BIOKEY_SERVER_URL", "http://127.0.0.1:8000/api/v1/telemetry/verify"),
+        help="Full URL of /api/v1/telemetry/verify (or set BIOKEY_SERVER_URL)",
+    )
+    parser.add_argument("--username", default=os.environ.get("BIOKEY_USERNAME", "mona_secure_01"))
+    parser.add_argument("--pin", default=os.environ.get("BIOKEY_UNLOCK_PIN", "1234"))
+    parser.add_argument("--poll-interval", type=float, default=float(os.environ.get("BIOKEY_POLL_INTERVAL", "3.0")))
+    return parser.parse_args()
+
+
+_ARGS = parse_args()
+
 # --- CONFIGURATION ---
-SERVER_URL = "http://127.0.0.1:8000/api/v1/telemetry/verify"
-USERNAME = "mona_secure_01"
+SERVER_URL = _ARGS.server_url
+if not SERVER_URL.endswith("/api/v1/telemetry/verify"):
+    SERVER_URL = SERVER_URL.rstrip("/") + "/api/v1/telemetry/verify"
+USERNAME = _ARGS.username
 SESSION_ID = f"session_{uuid.uuid4().hex[:8]}"  # unique per run, avoids stale server-side state
-UNLOCK_PIN = "1234"
-POLL_INTERVAL_SECONDS = 3.0
+UNLOCK_PIN = _ARGS.pin
+POLL_INTERVAL_SECONDS = _ARGS.poll_interval
 
 # Must match backend_service's core/buffer.py DEFAULT_MAXLEN so the client
 # doesn't discard data the server would otherwise have kept.

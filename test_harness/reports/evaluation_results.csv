@@ -1,0 +1,16 @@
+session_id,enrolled_user,scenario,total_keystrokes,scored_polls,final_score,final_state,far,frr,detect_keystrokes,detect_polls,detect_latency_s,replay_wall_ms
+gen_s002,s002,genuine,120,22,99.8,AUTHORIZED,,0.0,,,,3.39
+imp_s002_by_s003,s002,impostor,120,22,99.6,AUTHORIZED,1.0,,,,,5.05
+takeover_s002_by_s003,s002,takeover,135,25,99.5,AUTHORIZED,,,,,,4.27
+gen_s003,s003,genuine,120,22,99.3,AUTHORIZED,,0.0,,,,2.44
+imp_s003_by_s002,s003,impostor,120,22,99.9,AUTHORIZED,1.0,,,,,2.38
+takeover_s003_by_s002,s003,takeover,135,25,99.7,AUTHORIZED,,,,,,2.78
+gen_s004,s004,genuine,120,22,99.7,AUTHORIZED,,0.0,,,,3.09
+imp_s004_by_s002,s004,impostor,120,22,99.9,AUTHORIZED,1.0,,,,,2.97
+takeover_s004_by_s002,s004,takeover,135,25,99.7,AUTHORIZED,,,,,,2.69
+gen_s005,s005,genuine,120,22,99.8,AUTHORIZED,,0.0,,,,2.32
+imp_s005_by_s002,s005,impostor,120,22,99.9,AUTHORIZED,1.0,,,,,2.35
+takeover_s005_by_s002,s005,takeover,135,25,99.7,AUTHORIZED,,,,,,3.03
+gen_s007,s007,genuine,120,22,99.8,AUTHORIZED,,0.0,,,,3.42
+imp_s007_by_s002,s007,impostor,120,22,99.9,AUTHORIZED,1.0,,,,,2.86
+takeover_s007_by_s002,s007,takeover,135,25,99.7,AUTHORIZED,,,,,,2.74

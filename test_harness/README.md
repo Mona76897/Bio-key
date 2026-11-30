@@ -26,3 +26,19 @@ Build this as soon as backend_service's core scoring loop exists (even
 with a stub or early model) — don't wait until week 9. It's also your
 regression test: any time thresholds or the model get tuned, rerun this
 to confirm you didn't quietly make FAR/FRR worse.
+
+## Usage
+
+```bash
+# In-process evaluation (uses ONNX Runtime if ml_engine/models/*.onnx exist)
+python test_harness/evaluate.py
+
+# Live HTTP evaluation against local Docker or deployed AWS ALB URL
+python test_harness/evaluate.py --mode http --server-url http://127.0.0.1:8000
+
+# CI regression gate
+python test_harness/evaluate.py --max-far 0.35 --max-frr 0.35
+```
+
+Outputs are saved to `test_harness/reports/evaluation_results.csv` and
+`test_harness/reports/evaluation_report.md`.

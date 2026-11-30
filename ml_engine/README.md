@@ -40,3 +40,7 @@ feature order — dwell first or flight first, normalization applied or not)
 in a `MODEL_CARD.md` here once you export. The V1 project lost time to a
 shape mismatch that silently degraded to a fallback score — don't let that
 happen again by leaving the contract undocumented.
+
+See [MODEL_CARD.md](MODEL_CARD.md) for the locked 14-feature contract and
+run `python ml_engine/train_onnx.py` to train, log in MLflow, export `.onnx`,
+and verify ONNX Runtime prediction parity.

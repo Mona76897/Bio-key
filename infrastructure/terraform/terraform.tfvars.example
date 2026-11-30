@@ -1,0 +1,13 @@
+project_name = "biokey-v2"
+environment  = "prod"
+aws_region   = "us-east-1"
+
+task_cpu      = 256
+task_memory   = 512
+desired_count = 1
+scorer_mode   = "auto"
+cors_origins  = "*"
+
+# Optional: flip to true and set your GitHub repo to enable keyless OIDC CI/CD
+enable_github_oidc = false
+github_repo        = "your-org/biokey-v2"

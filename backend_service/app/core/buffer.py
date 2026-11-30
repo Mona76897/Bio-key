@@ -64,6 +64,10 @@ class BufferStore:
                 )
             return self._sessions[session_id]
 
+    def delete(self, session_id: str) -> bool:
+        with self._lock:
+            return self._sessions.pop(session_id, None) is not None
+
 
 # Module-level singleton — imported by the API layer.
 # NOTE: this is in-memory only. Fine for a single-process dev/demo deployment.

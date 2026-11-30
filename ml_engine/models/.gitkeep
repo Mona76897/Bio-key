@@ -1,0 +1,1 @@
+# Keep directory tracked in git even when *.onnx artifacts are gitignored

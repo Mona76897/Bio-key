@@ -5,9 +5,8 @@ Logic Lead (also owns `backend_service/app/core/` — the scoring engine itself)
 
 ## Structure
 
-- `src/` — capture widget (browser JS keydown/keyup listener, or Python
-  desktop agent using pynput — pick one and be consistent; V1 used pynput,
-  a browser widget is more portable for a live demo).
+- `src/client_agent.py` — Python desktop agent (`pynput` + `tkinter` lockout UI) with configurable `--server-url`, `--username`, and `--pin` flags / `BIOKEY_*` env vars.
+- `web/index.html` — Portable browser capture widget + live Trust Score dashboard + PIN lockout overlay (works directly against localhost or the deployed AWS ALB URL).
 
 ## Week 1-2 deliverable
 

@@ -1,0 +1,64 @@
+{
+  "models": [
+    {
+      "subject": "s002",
+      "train_samples": 341,
+      "val_genuine_samples": 147,
+      "val_impostor_samples": 600,
+      "val_frr": 0.0476,
+      "val_far": 0.765,
+      "parity_max_diff": 1e-07,
+      "calib_scale": 14.0,
+      "calib_offset": 0.00027,
+      "onnx_path": "c:\\biokey\\biokey-v2\\ml_engine\\models\\s002.onnx"
+    },
+    {
+      "subject": "s003",
+      "train_samples": 341,
+      "val_genuine_samples": 147,
+      "val_impostor_samples": 600,
+      "val_frr": 0.0136,
+      "val_far": 0.3317,
+      "parity_max_diff": 1e-07,
+      "calib_scale": 14.0,
+      "calib_offset": 0.00129,
+      "onnx_path": "c:\\biokey\\biokey-v2\\ml_engine\\models\\s003.onnx"
+    },
+    {
+      "subject": "s004",
+      "train_samples": 341,
+      "val_genuine_samples": 147,
+      "val_impostor_samples": 600,
+      "val_frr": 0.0612,
+      "val_far": 0.3617,
+      "parity_max_diff": 2e-07,
+      "calib_scale": 14.0,
+      "calib_offset": -0.02531,
+      "onnx_path": "c:\\biokey\\biokey-v2\\ml_engine\\models\\s004.onnx"
+    },
+    {
+      "subject": "s005",
+      "train_samples": 341,
+      "val_genuine_samples": 147,
+      "val_impostor_samples": 600,
+      "val_frr": 0.0408,
+      "val_far": 0.3683,
+      "parity_max_diff": 2e-07,
+      "calib_scale": 14.0,
+      "calib_offset": -0.01497,
+      "onnx_path": "c:\\biokey\\biokey-v2\\ml_engine\\models\\s005.onnx"
+    },
+    {
+      "subject": "s007",
+      "train_samples": 341,
+      "val_genuine_samples": 147,
+      "val_impostor_samples": 600,
+      "val_frr": 0.068,
+      "val_far": 0.28,
+      "parity_max_diff": 1e-07,
+      "calib_scale": 14.0,
+      "calib_offset": -0.03166,
+      "onnx_path": "c:\\biokey\\biokey-v2\\ml_engine\\models\\s007.onnx"
+    }
+  ]
+}

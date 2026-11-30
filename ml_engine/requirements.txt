@@ -1,0 +1,9 @@
+numpy>=1.26.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+joblib>=1.4.0
+mlflow-skinny>=2.16.0
+onnx>=1.16.0
+skl2onnx>=1.17.0
+onnxruntime>=1.19.0
+pynput>=1.7.7
